@@ -1,0 +1,315 @@
+import { useEffect, useMemo, useState } from "react";
+
+const starterItems = [
+  {
+    id: 1,
+    text: "gugma",
+    type: "word",
+    meaning: "love; deep affection",
+    example: "ang gugma usahay hilum pero lig-on.",
+    exampleTranslation: "love is sometimes quiet but strong.",
+  },
+  {
+    id: 2,
+    text: "amping",
+    type: "expression",
+    meaning: "take care",
+    example: "amping pirmi ha.",
+    exampleTranslation: "always take care.",
+  },
+  {
+    id: 3,
+    text: "hinay lang",
+    type: "phrase",
+    meaning: "take it slow",
+    example: "hinay lang ta karon.",
+    exampleTranslation: "let us just take it slow.",
+  },
+];
+
+export default function BisayaGardenDictionary() {
+  const [showBook, setShowBook] = useState(false);
+  const [entries, setEntries] = useState(starterItems);
+  const [query, setQuery] = useState("");
+  const [text, setText] = useState("");
+  const [type, setType] = useState("");
+  const [meaning, setMeaning] = useState("");
+  const [example, setExample] = useState("");
+  const [exampleTranslation, setExampleTranslation] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [lastDeleted, setLastDeleted] = useState(null);
+
+  const filteredEntries = useMemo(() => {
+    const search = query.toLowerCase().trim();
+
+    return entries.filter((entry) => {
+      const combined = `${entry.text} ${entry.type} ${entry.meaning} ${entry.example} ${entry.exampleTranslation}`.toLowerCase();
+      return combined.includes(search);
+    });
+  }, [entries, query]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+
+    if (!text.trim() || !meaning.trim()) return;
+
+    const newEntry = {
+      id: Date.now(),
+      text: text.trim(),
+      type: type.trim() || "entry",
+      meaning: meaning.trim(),
+      example: example.trim(),
+      exampleTranslation: exampleTranslation.trim(),
+    };
+
+    setEntries((prev) => [newEntry, ...prev]);
+    setText("");
+    setType("");
+    setMeaning("");
+    setExample("");
+    setExampleTranslation("");
+  }
+
+  function requestDelete(entry) {
+    setDeleteTarget(entry);
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget) return;
+
+    setLastDeleted(deleteTarget);
+    setEntries((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+    setDeleteTarget(null);
+  }
+
+  function undoDelete() {
+    if (!lastDeleted) return;
+    setEntries((prev) => [lastDeleted, ...prev]);
+    setLastDeleted(null);
+  }
+
+  function cancelDelete() {
+    setDeleteTarget(null);
+  }
+
+  useEffect(() => {
+    if (!lastDeleted) return;
+
+    const timer = setTimeout(() => {
+      setLastDeleted(null);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [lastDeleted]);
+
+  const titleStyle = { fontFamily: 'Georgia, "Times New Roman", serif' };
+
+  if (!showBook) {
+    return (
+      <div className="min-h-screen bg-[#fdf2f5] px-6 py-12 text-[#4a2c2a]">
+        <div className="mx-auto max-w-3xl rounded-[32px] border border-[#f3d6dc] bg-white p-10 shadow-sm">
+          <p className="mb-4 text-sm text-[#b07a84]">learn bisaya w me !</p>
+
+          <h1 className="text-5xl leading-tight" style={titleStyle}>
+            learn bisaya w me !
+          </h1>
+
+          <p className="mt-5 text-lg text-[#6b4b4b]">
+            a place to learn bisaya words, phrases, and expressions :D
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowBook(true)}
+            className="mt-8 rounded-full bg-[#e88c9a] px-6 py-3 text-white"
+          >
+            enter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#fdf2f5] px-6 py-10 text-[#4a2c2a]">
+      <div className="mx-auto max-w-5xl">
+        {lastDeleted ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[#f3d6dc] bg-white px-5 py-4 shadow-sm">
+            <p className="text-sm text-[#7a5a5a]">
+              deleted “{lastDeleted.text}”
+            </p>
+            <button
+              type="button"
+              onClick={undoDelete}
+              className="rounded-full bg-[#e88c9a] px-4 py-2 text-sm text-white"
+            >
+              undo
+            </button>
+          </div>
+        ) : null}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[28px] border border-[#f3d6dc] bg-white p-6 shadow-sm">
+          <div>
+            <h1 className="text-4xl" style={titleStyle}>
+              learn bisaya w me !
+            </h1>
+            <p className="mt-2 text-[#7a5a5a]">
+              a place to learn bisaya words, phrases, and expressions :D
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowBook(false)}
+            className="rounded-full border border-[#e6c7ce] bg-[#fff7f9] px-4 py-2 text-[#7a5a5a]"
+          >
+            back
+          </button>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-[28px] border border-[#f3d6dc] bg-white p-6 shadow-sm"
+          >
+            <h2 className="mb-4 text-3xl" style={titleStyle}>
+              add something
+            </h2>
+
+            <label className="mb-2 block text-sm">text</label>
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="mb-4 w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+              placeholder="word, phrase, or expression"
+            />
+
+            <label className="mb-2 block text-sm">type</label>
+            <input
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              className="mb-4 w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+              placeholder="word / phrase / expression"
+            />
+
+            <label className="mb-2 block text-sm">meaning</label>
+            <textarea
+              value={meaning}
+              onChange={(e) => setMeaning(e.target.value)}
+              className="mb-4 w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+              rows={3}
+              placeholder="what does it mean?"
+            />
+
+            <label className="mb-2 block text-sm">example</label>
+            <textarea
+              value={example}
+              onChange={(e) => setExample(e.target.value)}
+              className="mb-4 w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+              rows={3}
+              placeholder="bisaya sentence"
+            />
+
+            <label className="mb-2 block text-sm">example translation</label>
+            <textarea
+              value={exampleTranslation}
+              onChange={(e) => setExampleTranslation(e.target.value)}
+              className="mb-4 w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+              rows={3}
+              placeholder="english translation"
+            />
+
+            <button type="submit" className="rounded-full bg-[#e88c9a] px-5 py-3 text-white">
+              save
+            </button>
+          </form>
+
+          <div className="space-y-5">
+            <div className="rounded-[28px] border border-[#f3d6dc] bg-white p-6 shadow-sm">
+              <label className="mb-2 block text-sm">search</label>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full rounded-2xl border border-[#f0d4da] bg-[#fffafb] px-4 py-3"
+                placeholder="search anything"
+              />
+            </div>
+
+            {filteredEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-[28px] border border-[#f3d6dc] bg-white p-6 shadow-sm"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-3xl" style={titleStyle}>
+                      {entry.text}
+                    </h3>
+                    <p className="mt-1 text-sm text-[#a07a7a]">{entry.type}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => requestDelete(entry)}
+                    className="text-sm text-[#c96b7a] hover:underline"
+                  >
+                    delete
+                  </button>
+                </div>
+
+                <p className="mt-3">
+                  <span className="font-semibold">meaning:</span> {entry.meaning}
+                </p>
+
+                {entry.example && (
+                  <p className="mt-2 text-[#6b4b4b]">
+                    <span className="font-semibold">example:</span> {entry.example}
+                  </p>
+                )}
+
+                {entry.exampleTranslation && (
+                  <p className="mt-1 italic text-[#8a6b6b]">
+                    {entry.exampleTranslation}
+                  </p>
+                )}
+              </div>
+            ))}
+
+            {filteredEntries.length === 0 && (
+              <div className="rounded-[28px] border border-dashed border-[#e7c9cf] bg-white p-6 text-center text-[#7a5a5a]">
+                no entries found.
+              </div>
+            )}
+          </div>
+        </div>
+              {deleteTarget ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 px-6">
+            <div className="w-full max-w-sm rounded-[28px] border border-[#f3d6dc] bg-white p-6 shadow-lg">
+              <h2 className="text-2xl" style={titleStyle}>
+                are u sure?
+              </h2>
+              <p className="mt-3 text-sm text-[#7a5a5a]">
+                this will delete “{deleteTarget.text}”.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={cancelDelete}
+                  className="rounded-full border border-[#e6c7ce] bg-[#fff7f9] px-4 py-2 text-[#7a5a5a]"
+                >
+                  cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDelete}
+                  className="rounded-full bg-[#e88c9a] px-4 py-2 text-white"
+                >
+                  yes, delete
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
